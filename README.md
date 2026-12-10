@@ -74,7 +74,8 @@ fn main() {
 
 ## License
 This crate is dual-licensed under [Apache](./LICENSE-APACHE) and
-[MIT](./LICENSE-MIT), except for the files in [`steamworks-sys/lib/steam/`]
+[MIT](./LICENSE-MIT). The native Steam runtime distributed by the
+`steamworks-sys` dependency has separate terms.
 
 ## Help, I can't run my game!
 If you are seeing errors like `STATUS_DLL_NOT_FOUND`, `Image not found` etc. You are likely missing the Steamworks SDK Redistributable files. Steamworks-rs loads the SDK dynamically, so the libraries need to exist somewhere the operating system can find them. This is likely next to your game binary (.exe on windows). You can find the required files in the SDK release ZIP, under `lib\steam\redistributable_bin`. See #63 for further details
