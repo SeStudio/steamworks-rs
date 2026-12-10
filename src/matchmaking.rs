@@ -157,6 +157,11 @@ impl Matchmaking {
         .map(str::to_owned)
     }
 
+    /// Requests metadata for a lobby. A `LobbyDataUpdate` callback reports completion.
+    pub fn request_lobby_data(&self, lobby: LobbyId) -> bool {
+        unsafe { sys::SteamAPI_ISteamMatchmaking_RequestLobbyData(self.mm, lobby.0) }
+    }
+
     /// Returns the lobby metadata associated with the specified index
     pub fn lobby_data_by_index(&self, lobby: LobbyId, idx: u32) -> Option<(String, String)> {
         let mut key = [0 as c_char; sys::k_nMaxLobbyKeyLength as usize];
