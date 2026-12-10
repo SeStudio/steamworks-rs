@@ -992,6 +992,79 @@ impl NetConnection {
         }
     }
 
+    /// Configures send lanes by priority, then by weight within each priority. Lane 0 is the default.
+    pub fn configure_lanes(&self, priorities: &[i32], weights: &[u16]) -> SResult<()> {
+        assert_eq!(priorities.len(), weights.len(), "one weight per lane");
+        unsafe {
+            let result = sys::SteamAPI_ISteamNetworkingSockets_ConfigureConnectionLanes(
+                self.sockets,
+                self.handle,
+                priorities.len() as _,
+                priorities.as_ptr(),
+                weights.as_ptr(),
+            );
+            crate::to_steam_result(result)
+        }
+    }
+
+    /// Sends a message on a configured lane.
+    pub fn send_message_on_lane(
+        &self,
+        data: &[u8],
+        send_flags: SendFlags,
+        lane: u16,
+    ) -> SResult<MessageNumber> {
+        let size = i32::try_from(data.len()).map_err(|_| SteamError::InvalidParameter)?;
+        unsafe {
+            let utils = sys::SteamAPI_SteamNetworkingUtils_SteamAPI_v004();
+            let message = sys::SteamAPI_ISteamNetworkingUtils_AllocateMessage(utils, size);
+            if message.is_null() {
+                return Err(SteamError::LimitExceeded);
+            }
+            if !data.is_empty() {
+                // AllocateMessage reserved exactly `size` bytes for this payload.
+                std::ptr::copy_nonoverlapping(data.as_ptr(), (*message).m_pData.cast(), data.len());
+            }
+            (*message).m_conn = self.handle;
+            (*message).m_nFlags = send_flags.bits();
+            (*message).m_idxLane = lane;
+            let mut result = 0i64;
+            sys::SteamAPI_ISteamNetworkingSockets_SendMessages(
+                self.sockets,
+                1,
+                &message,
+                &mut result,
+            );
+            if result >= 0 {
+                Ok(MessageNumber(result as u64))
+            } else {
+                Err((-result).try_into().expect("invalid error code"))
+            }
+        }
+    }
+
+    /// Returns queue statistics for the first `lanes` lanes.
+    pub fn lane_status(&self, lanes: usize) -> SResult<Vec<NetConnectionRealTimeLaneStatus>> {
+        let count = i32::try_from(lanes).map_err(|_| SteamError::InvalidParameter)?;
+        // The SDK's lane status contains only integer fields. Zero any reserved fields it leaves unused.
+        let empty: sys::SteamNetConnectionRealTimeLaneStatus_t = unsafe { std::mem::zeroed() };
+        let mut statuses = vec![empty; lanes];
+        let result = unsafe {
+            sys::SteamAPI_ISteamNetworkingSockets_GetConnectionRealTimeStatus(
+                self.sockets,
+                self.handle,
+                std::ptr::null_mut(),
+                count,
+                statuses.as_mut_ptr(),
+            )
+        };
+        crate::to_steam_result(result)?;
+        Ok(statuses
+            .into_iter()
+            .map(NetConnectionRealTimeLaneStatus::from)
+            .collect())
+    }
+
     /// Fetch connection name.  Returns false if handle is invalid
     pub fn connection_name(&self) -> Result<(), InvalidHandle> {
         unimplemented!()

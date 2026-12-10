@@ -1966,6 +1966,16 @@ impl NetworkingMessage {
         unsafe { (*self.message).m_nConnUserData }
     }
 
+    /// The lane a received message came in on.
+    pub fn lane(&self) -> u16 {
+        unsafe { (*self.message).m_idxLane }
+    }
+
+    /// Whether a received message was sent reliably.
+    pub fn is_reliable(&self) -> bool {
+        unsafe { (*self.message).m_nFlags & sys::k_nSteamNetworkingSend_Reliable != 0 }
+    }
+
     /// Message number assigned by the sender.
     /// This is not used for outbound messages
     pub fn message_number(&self) -> MessageNumber {
