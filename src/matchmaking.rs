@@ -272,6 +272,13 @@ impl Matchmaking {
         }
     }
 
+    /// Sets the maximum lobby size. Lowering the limit leaves existing members in the lobby.
+    pub fn set_lobby_member_limit(&self, lobby: LobbyId, limit: usize) -> bool {
+        unsafe {
+            sys::SteamAPI_ISteamMatchmaking_SetLobbyMemberLimit(self.mm, lobby.0, limit as i32)
+        }
+    }
+
     /// Returns the steam id of the current owner of the passed lobby
     pub fn lobby_owner(&self, lobby: LobbyId) -> SteamId {
         unsafe {
@@ -279,6 +286,11 @@ impl Matchmaking {
                 self.mm, lobby.0,
             ))
         }
+    }
+
+    /// Transfers ownership to another member. Only the current owner can do this.
+    pub fn set_lobby_owner(&self, lobby: LobbyId, new_owner: SteamId) -> bool {
+        unsafe { sys::SteamAPI_ISteamMatchmaking_SetLobbyOwner(self.mm, lobby.0, new_owner.0) }
     }
 
     /// Returns the number of players in a lobby.
@@ -320,6 +332,17 @@ impl Matchmaking {
     /// Returns true on success, false if the current user doesn't own the lobby.
     pub fn set_lobby_joinable(&self, lobby: LobbyId, joinable: bool) -> bool {
         unsafe { sys::SteamAPI_ISteamMatchmaking_SetLobbyJoinable(self.mm, lobby.0, joinable) }
+    }
+
+    /// Changes lobby visibility for future joins. Only the owner can change it.
+    pub fn set_lobby_type(&self, lobby: LobbyId, ty: LobbyType) -> bool {
+        let ty = match ty {
+            LobbyType::Private => sys::ELobbyType::k_ELobbyTypePrivate,
+            LobbyType::FriendsOnly => sys::ELobbyType::k_ELobbyTypeFriendsOnly,
+            LobbyType::Public => sys::ELobbyType::k_ELobbyTypePublic,
+            LobbyType::Invisible => sys::ELobbyType::k_ELobbyTypeInvisible,
+        };
+        unsafe { sys::SteamAPI_ISteamMatchmaking_SetLobbyType(self.mm, lobby.0, ty) }
     }
 
     /// Broadcasts a chat message (text or binary data) to all users in the lobby.
