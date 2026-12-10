@@ -47,7 +47,7 @@ impl Input {
     pub fn get_connected_controllers(&self) -> Vec<sys::InputHandle_t> {
         let mut handles = vec![0_u64; sys::STEAM_INPUT_MAX_COUNT as usize];
         let quantity = self.get_connected_controllers_slice(&mut handles);
-        handles.shrink_to(quantity);
+        handles.truncate(quantity);
         handles
     }
 
