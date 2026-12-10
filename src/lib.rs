@@ -118,7 +118,11 @@ impl Inner {
     /// This should be called frequently (e.g. once per a frame)
     /// in order to reduce the latency between recieving events.
     pub fn run_callbacks(&self) {
-        self.run_callbacks_raw(|cb_discrim, data| {
+        self.run_callbacks_limited(usize::MAX);
+    }
+
+    pub fn run_callbacks_limited(&self, limit: usize) {
+        self.run_callbacks_raw(limit, |cb_discrim, data| {
             let mut callbacks = self.callbacks.callbacks.lock().unwrap();
             if let Some(cb) = callbacks.get_mut(&cb_discrim) {
                 cb(data);
@@ -137,7 +141,7 @@ impl Inner {
     /// This should be called frequently (e.g. once per a frame)
     /// in order to reduce the latency between recieving events.
     pub fn process_callbacks(&self, mut callback_handler: impl FnMut(CallbackResult)) {
-        self.run_callbacks_raw(|cb_discrim, data| {
+        self.run_callbacks_raw(usize::MAX, |cb_discrim, data| {
             {
                 let mut callbacks = self.callbacks.callbacks.lock().unwrap();
                 if let Some(cb) = callbacks.get_mut(&cb_discrim) {
@@ -151,13 +155,16 @@ impl Inner {
         });
     }
 
-    fn run_callbacks_raw(&self, mut callback_handler: impl FnMut(i32, *mut c_void)) {
+    fn run_callbacks_raw(&self, limit: usize, mut callback_handler: impl FnMut(i32, *mut c_void)) {
         unsafe {
             let pipe = self.manager.get_pipe();
             sys::SteamAPI_ManualDispatch_RunFrame(pipe);
             let mut callback = std::mem::zeroed();
             let mut apicall_result = Vec::new();
-            while sys::SteamAPI_ManualDispatch_GetNextCallback(pipe, &mut callback) {
+            for _ in 0..limit {
+                if !sys::SteamAPI_ManualDispatch_GetNextCallback(pipe, &mut callback) {
+                    break;
+                }
                 if callback.m_iCallback == sys::SteamAPICallCompleted_t_k_iCallback as i32 {
                     let apicall = callback
                         .m_pubParam
@@ -301,6 +308,11 @@ impl Client {
     /// in order to reduce the latency between recieving events.
     pub fn run_callbacks(&self) {
         self.inner.run_callbacks()
+    }
+
+    /// Dispatches at most `limit` queued callbacks. Remaining callbacks stay queued.
+    pub fn run_callbacks_limited(&self, limit: usize) {
+        self.inner.run_callbacks_limited(limit)
     }
 
     /// Runs any currently pending callbacks.
