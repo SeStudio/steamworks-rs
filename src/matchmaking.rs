@@ -114,7 +114,7 @@ impl Matchmaking {
     /// Tries to join the lobby with the given ID
     pub fn join_lobby<F>(&self, lobby: LobbyId, cb: F)
     where
-        F: FnOnce(Result<LobbyId, ()>) + 'static + Send,
+        F: FnOnce(Result<LobbyId, ChatRoomEnterResponse>) + 'static + Send,
     {
         unsafe {
             let api_call = sys::SteamAPI_ISteamMatchmaking_JoinLobby(self.mm, lobby.0);
@@ -122,10 +122,13 @@ impl Matchmaking {
                 &self.inner,
                 api_call,
                 move |v, io_error| {
-                    cb(if io_error || v.m_EChatRoomEnterResponse != 1 {
-                        Err(())
-                    } else {
+                    let response = ChatRoomEnterResponse::from(v.m_EChatRoomEnterResponse as u32);
+                    cb(if io_error {
+                        Err(ChatRoomEnterResponse::Error)
+                    } else if response == ChatRoomEnterResponse::Success {
                         Ok(LobbyId(v.m_ulSteamIDLobby))
+                    } else {
+                        Err(response)
                     })
                 },
             );
