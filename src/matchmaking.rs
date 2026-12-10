@@ -1148,6 +1148,23 @@ impl_callback!(cb: LobbyChatMsg_t => LobbyChatMsg {
     }
 });
 
+/// Another Steam user invited the local user to a lobby.
+#[derive(Clone, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct LobbyInvite {
+    /// The user who sent the invite.
+    pub user: SteamId,
+    /// The lobby they invited us to.
+    pub lobby: LobbyId,
+}
+
+impl_callback!(cb: LobbyInvite_t => LobbyInvite {
+    Self {
+        user: SteamId(cb.m_ulSteamIDUser),
+        lobby: LobbyId(cb.m_ulSteamIDLobby),
+    }
+});
+
 /// A lobby chat room state has changed, this is usually sent when a user has joined or left the lobby.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
