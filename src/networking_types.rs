@@ -1516,9 +1516,17 @@ impl NetConnectionStatusChanged {
             Ok(NetworkingConnectionState::ClosedByPeer)
             | Ok(NetworkingConnectionState::ProblemDetectedLocally) => {
                 if let Some(remote) = self.connection_info.identity_remote() {
+                    let mut connection = NetConnection::new(
+                        self.connection,
+                        socket.sockets,
+                        socket.inner.clone(),
+                        socket,
+                    );
+                    connection.handle_connection();
                     Ok(ListenSocketEvent::Disconnected(DisconnectedEvent {
                         remote,
                         user_data: self.connection_info.user_data(),
+                        connection,
                         end_reason: self
                             .connection_info
                             .end_reason()
@@ -1595,6 +1603,7 @@ pub struct DisconnectedEvent {
     remote: NetworkingIdentity,
     user_data: i64,
     end_reason: NetConnectionEnd,
+    connection: NetConnection,
 }
 
 impl DisconnectedEvent {
@@ -1606,6 +1615,15 @@ impl DisconnectedEvent {
     }
     pub fn end_reason(&self) -> NetConnectionEnd {
         self.end_reason
+    }
+
+    /// Closes the handle when a connection ends before the application receives a connected event.
+    pub fn close(self) -> bool {
+        self.connection.close(
+            NetConnectionEnd::App(AppNetConnectionEnd::generic_normal()),
+            None,
+            false,
+        )
     }
 }
 
