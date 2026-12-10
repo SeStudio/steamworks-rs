@@ -313,6 +313,24 @@ impl NetworkingSockets {
         }
     }
 
+    /// Returns a diagnostic report for the connection. Reports exceeding 8 KiB are truncated.
+    pub fn get_detailed_connection_status(&self, connection: &NetConnection) -> Option<String> {
+        let mut buf = vec![0u8; 8192];
+        let result = unsafe {
+            sys::SteamAPI_ISteamNetworkingSockets_GetDetailedConnectionStatus(
+                self.sockets,
+                connection.handle,
+                buf.as_mut_ptr().cast(),
+                buf.len() as i32,
+            )
+        };
+        if result < 0 {
+            return None;
+        }
+        let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
+        Some(String::from_utf8_lossy(&buf[..end]).into_owned())
+    }
+
     /// Returns a small set of information about the real-time state of the connection and the queue status of each lane.
     ///
     /// On entry, lanes specifies the length of the lanes array. This may be 0 if you do not wish to receive any lane data. It's OK for this to be smaller than the total number of configured lanes.
@@ -885,6 +903,24 @@ impl NetConnection {
         unimplemented!()
     }
 
+    /// Returns the full diagnostic report if it fits in 16 KiB.
+    pub fn detailed_status(&self) -> Option<String> {
+        let mut buf = vec![0u8; 16 * 1024];
+        let result = unsafe {
+            sys::SteamAPI_ISteamNetworkingSockets_GetDetailedConnectionStatus(
+                self.sockets,
+                self.handle,
+                buf.as_mut_ptr().cast(),
+                buf.len() as i32,
+            )
+        };
+        if result != 0 {
+            return None;
+        }
+        let end = buf.iter().position(|b| *b == 0).unwrap_or(buf.len());
+        Some(String::from_utf8_lossy(&buf[..end]).into_owned())
+    }
+
     /// Flush any messages waiting on the Nagle timer and send them
     /// at the next transmission opportunity (often that means right now).
     ///
@@ -1067,6 +1103,11 @@ impl NetConnection {
 
     pub fn run_callbacks(&self) {
         unsafe { sys::SteamAPI_ISteamNetworkingSockets_RunCallbacks(self.sockets) }
+    }
+
+    /// Returns the native connection handle.
+    pub fn raw_handle(&self) -> u32 {
+        self.handle
     }
 
     /// Set the connection state to be handled externally. The struct will no longer close the connection on drop.

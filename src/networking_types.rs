@@ -1184,6 +1184,28 @@ impl NetConnectionInfo {
             )
         }
     }
+
+    /// Whether the connection is carried over a Steam relay rather than direct.
+    pub fn is_relayed(&self) -> bool {
+        self.inner.m_nFlags & sys::k_nSteamNetworkConnectionInfoFlags_Relayed != 0
+    }
+
+    /// SteamNetworkingPOPID of the relay cluster in use, 0 if direct/unknown.
+    pub fn relay_pop(&self) -> u32 {
+        self.inner.m_idPOPRelay
+    }
+
+    /// SteamNetworkingPOPID of the remote peer's nearest cluster, 0 if unknown.
+    pub fn remote_pop(&self) -> u32 {
+        self.inner.m_idPOPRemote
+    }
+
+    /// Returns the diagnostic text for a closed connection.
+    pub fn end_debug(&self) -> String {
+        unsafe { std::ffi::CStr::from_ptr(self.inner.m_szEndDebug.as_ptr()) }
+            .to_string_lossy()
+            .into_owned()
+    }
 }
 
 impl Debug for NetConnectionInfo {
