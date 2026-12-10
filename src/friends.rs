@@ -255,6 +255,35 @@ impl_callback!(cb: PersonaStateChange_t => PersonaStateChange {
     }
 });
 
+/// Rich presence data for a friend has changed.
+#[derive(Clone, Debug)]
+pub struct FriendRichPresenceUpdate {
+    pub app_id: u32,
+}
+
+impl_callback!(cb: FriendRichPresenceUpdate_t => FriendRichPresenceUpdate {
+    Self { app_id: cb.m_nAppID }
+});
+
+/// Steam finished downloading the user's avatar.
+#[derive(Clone, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct AvatarImageLoaded {
+    pub steam_id: SteamId,
+    pub image: i32,
+    pub wide: i32,
+    pub tall: i32,
+}
+
+impl_callback!(cb: AvatarImageLoaded_t => AvatarImageLoaded {
+    Self {
+        steam_id: SteamId(cb.m_steamID.m_steamid.m_unAll64Bits),
+        image: cb.m_iImage,
+        wide: cb.m_iWide,
+        tall: cb.m_iTall,
+    }
+});
+
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct GameOverlayActivated {
