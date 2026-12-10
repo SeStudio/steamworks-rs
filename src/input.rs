@@ -80,6 +80,11 @@ impl Input {
         unsafe { sys::SteamAPI_ISteamInput_GetActionSetHandle(self.input, name.as_ptr()) }
     }
 
+    /// Returns the controller type as reported by Steam, including types introduced after this SDK.
+    pub fn get_input_type_raw(&self, input_handle: sys::InputHandle_t) -> u32 {
+        unsafe { raw::input_type(self.input, input_handle) }
+    }
+
     /// Returns the input type for a controler
     pub fn get_input_type_for_handle(&self, input_handle: sys::InputHandle_t) -> InputType {
         let input_type: sys::ESteamInputType =
@@ -125,6 +130,107 @@ impl Input {
                 sys::SteamAPI_ISteamInput_GetGlyphForActionOrigin_Legacy(self.input, action_origin);
             let glyph_path = CStr::from_ptr(glyph_path);
             glyph_path.to_string_lossy().into_owned()
+        }
+    }
+
+    /// Returns the path to the glyph PNG, or an empty string if Steam has no glyph for this origin.
+    pub fn get_glyph_png_for_action_origin(
+        &self,
+        action_origin: sys::EInputActionOrigin,
+        size: sys::ESteamInputGlyphSize,
+        flags: u32,
+    ) -> String {
+        unsafe {
+            let path = sys::SteamAPI_ISteamInput_GetGlyphPNGForActionOrigin(
+                self.input,
+                action_origin,
+                size,
+                flags,
+            );
+            if path.is_null() {
+                return String::new();
+            }
+            CStr::from_ptr(path).to_string_lossy().into_owned()
+        }
+    }
+
+    /// Returns digital action origins, including values introduced after this SDK.
+    pub fn get_digital_action_origins_raw(
+        &self,
+        input_handle: sys::InputHandle_t,
+        action_set_handle: sys::InputActionSetHandle_t,
+        digital_action_handle: sys::InputDigitalActionHandle_t,
+    ) -> Vec<u32> {
+        let mut origins = [0u32; sys::STEAM_INPUT_MAX_ORIGINS as usize];
+        let len = unsafe {
+            raw::digital_origins(
+                self.input,
+                input_handle,
+                action_set_handle,
+                digital_action_handle,
+                origins.as_mut_ptr(),
+            )
+        };
+        origins[..(len.clamp(0, origins.len() as i32) as usize)].to_vec()
+    }
+
+    /// Returns analog action origins, including values introduced after this SDK.
+    pub fn get_analog_action_origins_raw(
+        &self,
+        input_handle: sys::InputHandle_t,
+        action_set_handle: sys::InputActionSetHandle_t,
+        analog_action_handle: sys::InputAnalogActionHandle_t,
+    ) -> Vec<u32> {
+        let mut origins = [0u32; sys::STEAM_INPUT_MAX_ORIGINS as usize];
+        let len = unsafe {
+            raw::analog_origins(
+                self.input,
+                input_handle,
+                action_set_handle,
+                analog_action_handle,
+                origins.as_mut_ptr(),
+            )
+        };
+        origins[..(len.clamp(0, origins.len() as i32) as usize)].to_vec()
+    }
+
+    /// Maps an Xbox origin to the current controller, including origins introduced after this SDK.
+    pub fn get_action_origin_from_xbox_origin_raw(
+        &self,
+        input_handle: sys::InputHandle_t,
+        xbox_origin: sys::EXboxOrigin,
+    ) -> u32 {
+        unsafe { raw::origin_from_xbox(self.input, input_handle, xbox_origin) }
+    }
+
+    /// Looks up a glyph by its numeric action origin.
+    pub fn get_glyph_png_for_action_origin_raw(
+        &self,
+        action_origin: u32,
+        size: sys::ESteamInputGlyphSize,
+        flags: u32,
+    ) -> String {
+        unsafe {
+            let path = raw::glyph_png(self.input, action_origin, size, flags);
+            if path.is_null() {
+                return String::new();
+            }
+            CStr::from_ptr(path).to_string_lossy().into_owned()
+        }
+    }
+
+    /// Maps an Xbox origin to the corresponding origin on this controller.
+    pub fn get_action_origin_from_xbox_origin(
+        &self,
+        input_handle: sys::InputHandle_t,
+        xbox_origin: sys::EXboxOrigin,
+    ) -> sys::EInputActionOrigin {
+        unsafe {
+            sys::SteamAPI_ISteamInput_GetActionOriginFromXboxOrigin(
+                self.input,
+                input_handle,
+                xbox_origin,
+            )
         }
     }
 
@@ -244,5 +350,45 @@ impl Input {
         unsafe {
             sys::SteamAPI_ISteamInput_Shutdown(self.input);
         }
+    }
+}
+
+// Steam can return origin and controller IDs outside the enums generated from this SDK.
+// The C ABI uses 32-bit integers for both types.
+#[allow(clashing_extern_declarations)]
+mod raw {
+    use super::sys;
+    extern "C" {
+        #[link_name = "SteamAPI_ISteamInput_GetInputTypeForHandle"]
+        pub(super) fn input_type(input: *mut sys::ISteamInput, handle: sys::InputHandle_t) -> u32;
+        #[link_name = "SteamAPI_ISteamInput_GetDigitalActionOrigins"]
+        pub(super) fn digital_origins(
+            input: *mut sys::ISteamInput,
+            handle: sys::InputHandle_t,
+            set: sys::InputActionSetHandle_t,
+            action: sys::InputDigitalActionHandle_t,
+            out: *mut u32,
+        ) -> i32;
+        #[link_name = "SteamAPI_ISteamInput_GetAnalogActionOrigins"]
+        pub(super) fn analog_origins(
+            input: *mut sys::ISteamInput,
+            handle: sys::InputHandle_t,
+            set: sys::InputActionSetHandle_t,
+            action: sys::InputAnalogActionHandle_t,
+            out: *mut u32,
+        ) -> i32;
+        #[link_name = "SteamAPI_ISteamInput_GetActionOriginFromXboxOrigin"]
+        pub(super) fn origin_from_xbox(
+            input: *mut sys::ISteamInput,
+            handle: sys::InputHandle_t,
+            xbox: sys::EXboxOrigin,
+        ) -> u32;
+        #[link_name = "SteamAPI_ISteamInput_GetGlyphPNGForActionOrigin"]
+        pub(super) fn glyph_png(
+            input: *mut sys::ISteamInput,
+            origin: u32,
+            size: sys::ESteamInputGlyphSize,
+            flags: u32,
+        ) -> *const std::os::raw::c_char;
     }
 }
