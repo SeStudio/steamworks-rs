@@ -205,6 +205,11 @@ impl Server {
         unsafe { register_callback(&self.inner, f) }
     }
 
+    /// Whether the server is logged on to Steam right now.
+    pub fn logged_on(&self) -> bool {
+        unsafe { sys::SteamAPI_ISteamGameServer_BLoggedOn(self.server) }
+    }
+
     /// Returns the steam id of the current server
     pub fn steam_id(&self) -> SteamId {
         unsafe { SteamId(sys::SteamAPI_ISteamGameServer_GetSteamID(self.server)) }
