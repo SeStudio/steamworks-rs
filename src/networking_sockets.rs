@@ -490,6 +490,28 @@ impl ListenSocket {
         self.receiver.try_recv().ok()
     }
 
+    /// Sets an integer option for future connections. Pass `None` to inherit the parent value.
+    pub fn set_config_int32(
+        &self,
+        value: crate::networking_types::NetworkingConfigValue,
+        arg: Option<i32>,
+    ) -> bool {
+        unsafe {
+            let utils = sys::SteamAPI_SteamNetworkingUtils_SteamAPI_v004();
+            let ptr = arg.as_ref().map_or(std::ptr::null(), |v| {
+                v as *const i32 as *const std::ffi::c_void
+            });
+            sys::SteamAPI_ISteamNetworkingUtils_SetConfigValue(
+                utils,
+                value.into(),
+                sys::ESteamNetworkingConfigScope::k_ESteamNetworkingConfig_ListenSocket,
+                self.inner.handle as isize,
+                sys::ESteamNetworkingConfigDataType::k_ESteamNetworkingConfig_Int32,
+                ptr,
+            )
+        }
+    }
+
     /// Receive the next event. This will block until the next event is received.
     ///
     /// You should answer ConnectionRequests immediately or the server will appear as unresponsive.
@@ -832,6 +854,33 @@ impl NetConnection {
         } else {
             Err(InvalidHandle)
         }
+    }
+
+    /// Reads an integer connection option, including inherited values.
+    pub fn config_int32(
+        &self,
+        value: crate::networking_types::NetworkingConfigValue,
+    ) -> Option<i32> {
+        let mut out: i32 = 0;
+        let mut size = std::mem::size_of::<i32>();
+        let mut data_type = sys::ESteamNetworkingConfigDataType::k_ESteamNetworkingConfig_Int32;
+        let result = unsafe {
+            sys::SteamAPI_ISteamNetworkingUtils_GetConfigValue(
+                sys::SteamAPI_SteamNetworkingUtils_SteamAPI_v004(),
+                value.into(),
+                sys::ESteamNetworkingConfigScope::k_ESteamNetworkingConfig_Connection,
+                self.handle as isize,
+                &mut data_type,
+                &mut out as *mut i32 as *mut std::ffi::c_void,
+                &mut size,
+            )
+        };
+        matches!(
+            result,
+            sys::ESteamNetworkingGetConfigValueResult::k_ESteamNetworkingGetConfigValue_OK
+                | sys::ESteamNetworkingGetConfigValueResult::k_ESteamNetworkingGetConfigValue_OKInherited
+        )
+        .then_some(out)
     }
 
     /// Set a name for the connection, used mostly for debugging
