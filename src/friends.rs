@@ -63,6 +63,9 @@ impl Friends {
     pub fn name(&self) -> String {
         unsafe {
             let name = sys::SteamAPI_ISteamFriends_GetPersonaName(self.friends);
+            if name.is_null() {
+                return String::new();
+            }
             let name = CStr::from_ptr(name);
             name.to_string_lossy().into_owned()
         }
@@ -328,6 +331,9 @@ impl Friend {
     pub fn name(&self) -> String {
         unsafe {
             let name = sys::SteamAPI_ISteamFriends_GetFriendPersonaName(self.friends, self.id.0);
+            if name.is_null() {
+                return String::new();
+            }
             let name = CStr::from_ptr(name);
             name.to_string_lossy().into_owned()
         }

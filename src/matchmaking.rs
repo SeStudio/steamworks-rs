@@ -143,6 +143,9 @@ impl Matchmaking {
         let key = CString::new(key).unwrap();
         unsafe {
             let data = sys::SteamAPI_ISteamMatchmaking_GetLobbyData(self.mm, lobby.0, key.as_ptr());
+            if data.is_null() {
+                return None;
+            }
             CStr::from_ptr(data)
         }
         .to_str()
@@ -231,6 +234,9 @@ impl Matchmaking {
                 user.0,
                 key.as_ptr(),
             );
+            if data.is_null() {
+                return None;
+            }
             CStr::from_ptr(data)
         }
         .to_str()
