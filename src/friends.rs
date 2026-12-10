@@ -323,6 +323,20 @@ impl Debug for Friend {
     }
 }
 
+/// The relationship between the local account and another Steam user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FriendRelationship {
+    None,
+    Blocked,
+    RequestRecipient,
+    Friend,
+    RequestInitiator,
+    Ignored,
+    IgnoredFriend,
+    /// A deprecated, max, or otherwise unrecognized value.
+    Other,
+}
+
 impl Friend {
     pub fn id(&self) -> SteamId {
         self.id
@@ -368,6 +382,32 @@ impl Friend {
                 sys::EPersonaState::k_EPersonaStateLookingToPlay => FriendState::LookingToPlay,
                 sys::EPersonaState::k_EPersonaStateLookingToTrade => FriendState::LookingToTrade,
                 _ => unreachable!(),
+            }
+        }
+    }
+
+    /// Returns the local account's relationship with this user.
+    pub fn relationship(&self) -> FriendRelationship {
+        unsafe {
+            match sys::SteamAPI_ISteamFriends_GetFriendRelationship(self.friends, self.id.0) {
+                sys::EFriendRelationship::k_EFriendRelationshipFriend => FriendRelationship::Friend,
+                sys::EFriendRelationship::k_EFriendRelationshipNone => FriendRelationship::None,
+                sys::EFriendRelationship::k_EFriendRelationshipBlocked => {
+                    FriendRelationship::Blocked
+                }
+                sys::EFriendRelationship::k_EFriendRelationshipRequestRecipient => {
+                    FriendRelationship::RequestRecipient
+                }
+                sys::EFriendRelationship::k_EFriendRelationshipRequestInitiator => {
+                    FriendRelationship::RequestInitiator
+                }
+                sys::EFriendRelationship::k_EFriendRelationshipIgnored => {
+                    FriendRelationship::Ignored
+                }
+                sys::EFriendRelationship::k_EFriendRelationshipIgnoredFriend => {
+                    FriendRelationship::IgnoredFriend
+                }
+                _ => FriendRelationship::Other,
             }
         }
     }
