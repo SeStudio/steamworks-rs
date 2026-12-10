@@ -895,6 +895,39 @@ impl NetConnection {
         }
     }
 
+    /// Limits the number of bytes queued for sending on this connection.
+    pub fn set_send_buffer_size(&self, bytes: i32) -> bool {
+        unsafe {
+            let utils = sys::SteamAPI_SteamNetworkingUtils_SteamAPI_v004();
+            sys::SteamAPI_ISteamNetworkingUtils_SetConnectionConfigValueInt32(
+                utils,
+                self.handle,
+                sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendBufferSize,
+                bytes,
+            )
+        }
+    }
+
+    /// Sets both the minimum and maximum send rate in bytes per second.
+    pub fn set_send_rate(&self, bytes_per_sec: i32) -> bool {
+        unsafe {
+            let utils = sys::SteamAPI_SteamNetworkingUtils_SteamAPI_v004();
+            let min = sys::SteamAPI_ISteamNetworkingUtils_SetConnectionConfigValueInt32(
+                utils,
+                self.handle,
+                sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendRateMin,
+                bytes_per_sec,
+            );
+            let max = sys::SteamAPI_ISteamNetworkingUtils_SetConnectionConfigValueInt32(
+                utils,
+                self.handle,
+                sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendRateMax,
+                bytes_per_sec,
+            );
+            min && max
+        }
+    }
+
     /// Send a message to the remote host on the specified connection.
     ///
     /// nSendFlags determines the delivery guarantees that will be provided,
