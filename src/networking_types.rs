@@ -370,6 +370,10 @@ pub enum NetworkingConfigValue {
     /// route ping time and is then adjusted.)
     P2PTransportICEPenalty,
     P2PTransportSDRPenalty = 106,
+    P2PTURNServerList,
+    P2PTURNUserList,
+    P2PTURNPassList,
+    P2PTransportICEImplementation,
     //P2P_Transport_LANBeacon_Penalty,
 
     //
@@ -481,6 +485,10 @@ impl NetworkingConfigValue {
                 NetworkingConfigDataType::Callback
             }
             NetworkingConfigValue::P2PSTUNServerList => NetworkingConfigDataType::String,
+            NetworkingConfigValue::P2PTURNServerList => NetworkingConfigDataType::String,
+            NetworkingConfigValue::P2PTURNUserList => NetworkingConfigDataType::String,
+            NetworkingConfigValue::P2PTURNPassList => NetworkingConfigDataType::String,
+            NetworkingConfigValue::P2PTransportICEImplementation => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::P2PTransportICEEnable => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::P2PTransportICEPenalty => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::P2PTransportSDRPenalty => NetworkingConfigDataType::Int32,
@@ -543,6 +551,10 @@ impl From<NetworkingConfigValue> for sys::ESteamNetworkingConfigValue {
             NetworkingConfigValue::CallbackMessagesSessionFailed => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_Callback_MessagesSessionFailed,
             NetworkingConfigValue::CallbackCreateConnectionSignaling => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_Callback_CreateConnectionSignaling,
             NetworkingConfigValue::P2PSTUNServerList => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_STUN_ServerList,
+            NetworkingConfigValue::P2PTURNServerList => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_TURN_ServerList,
+            NetworkingConfigValue::P2PTURNUserList => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_TURN_UserList,
+            NetworkingConfigValue::P2PTURNPassList => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_TURN_PassList,
+            NetworkingConfigValue::P2PTransportICEImplementation => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_Transport_ICE_Implementation,
             NetworkingConfigValue::P2PTransportICEEnable => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable,
             NetworkingConfigValue::P2PTransportICEPenalty => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_Transport_ICE_Penalty,
             NetworkingConfigValue::P2PTransportSDRPenalty => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_P2P_Transport_SDR_Penalty,
