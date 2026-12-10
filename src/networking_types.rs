@@ -110,6 +110,10 @@ pub enum NetworkingConfigValue {
     /// if this is reached SendMessage will return k_EResultLimitExceeded
     /// Default is 512k (524288 bytes)
     SendBufferSize,
+    /// Maximum number of received bytes waiting for the application.
+    RecvBufferSize,
+    /// Maximum number of received messages waiting for the application.
+    RecvBufferMessages,
 
     /// [connection int32] Minimum/maximum send rate clamp, 0 is no limit.
     /// This value will control the min/max allowed sending rate that
@@ -448,6 +452,8 @@ impl NetworkingConfigValue {
             NetworkingConfigValue::TimeoutInitial => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::TimeoutConnected => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::SendBufferSize => NetworkingConfigDataType::Int32,
+            NetworkingConfigValue::RecvBufferSize => NetworkingConfigDataType::Int32,
+            NetworkingConfigValue::RecvBufferMessages => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::SendRateMin => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::SendRateMax => NetworkingConfigDataType::Int32,
             NetworkingConfigValue::NagleTime => NetworkingConfigDataType::Int32,
@@ -518,6 +524,8 @@ impl From<NetworkingConfigValue> for sys::ESteamNetworkingConfigValue {
             NetworkingConfigValue::TimeoutInitial => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_TimeoutInitial,
             NetworkingConfigValue::TimeoutConnected => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_TimeoutConnected,
             NetworkingConfigValue::SendBufferSize => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendBufferSize,
+            NetworkingConfigValue::RecvBufferSize => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_RecvBufferSize,
+            NetworkingConfigValue::RecvBufferMessages => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_RecvBufferMessages,
             NetworkingConfigValue::SendRateMin => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendRateMin,
             NetworkingConfigValue::SendRateMax => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_SendRateMax,
             NetworkingConfigValue::NagleTime => sys::ESteamNetworkingConfigValue::k_ESteamNetworkingConfig_NagleTime,
