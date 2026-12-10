@@ -835,13 +835,13 @@ pub struct InvalidErrorCode;
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum SteamAPIInitError {
-    #[error("Some other failure")]
+    #[error("Steam init failed: {0}")]
     FailedGeneric(String),
 
-    #[error("We cannot connect to Steam, steam probably isn't running")]
+    #[error("Steam is not running or not reachable: {0}")]
     NoSteamClient(String),
 
-    #[error("Steam client appears to be out of date")]
+    #[error("Steam client appears to be out of date: {0}")]
     VersionMismatch(String),
 }
 
@@ -865,7 +865,7 @@ impl SteamAPIInitError {
             sys::ESteamAPIInitResult::k_ESteamAPIInitResult_VersionMismatch => {
                 SteamAPIInitError::VersionMismatch(err_string)
             }
-            _ => unreachable!(),
+            _ => SteamAPIInitError::FailedGeneric(err_string),
         }
     }
 }
