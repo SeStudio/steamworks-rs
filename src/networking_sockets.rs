@@ -50,7 +50,8 @@ impl NetworkingSockets {
         options: impl IntoIterator<Item = NetworkingConfigEntry>,
     ) -> Result<ListenSocket, InvalidHandle> {
         let local_address = SteamIpAddr::from(local_address);
-        let options: Vec<_> = options.into_iter().map(|x| x.into()).collect();
+        let entries: Vec<_> = options.into_iter().collect();
+        let options: Vec<_> = entries.iter().map(NetworkingConfigEntry::raw).collect();
         let handle = unsafe {
             sys::SteamAPI_ISteamNetworkingSockets_CreateListenSocketIP(
                 self.sockets,
@@ -94,7 +95,8 @@ impl NetworkingSockets {
     ) -> Result<NetConnection, InvalidHandle> {
         let handle = unsafe {
             let address = SteamIpAddr::from(address);
-            let options: Vec<_> = options.into_iter().map(|x| x.into()).collect();
+            let entries: Vec<_> = options.into_iter().collect();
+            let options: Vec<_> = entries.iter().map(NetworkingConfigEntry::raw).collect();
             sys::SteamAPI_ISteamNetworkingSockets_ConnectByIPAddress(
                 self.sockets,
                 address.as_ptr(),
@@ -141,7 +143,8 @@ impl NetworkingSockets {
         local_virtual_port: i32,
         options: impl IntoIterator<Item = NetworkingConfigEntry>,
     ) -> Result<ListenSocket, InvalidHandle> {
-        let options: Vec<_> = options.into_iter().map(|x| x.into()).collect();
+        let entries: Vec<_> = options.into_iter().collect();
+        let options: Vec<_> = entries.iter().map(NetworkingConfigEntry::raw).collect();
         let handle = unsafe {
             sys::SteamAPI_ISteamNetworkingSockets_CreateListenSocketP2P(
                 self.sockets,
@@ -175,7 +178,8 @@ impl NetworkingSockets {
         options: impl IntoIterator<Item = NetworkingConfigEntry>,
     ) -> Result<NetConnection, InvalidHandle> {
         let handle = unsafe {
-            let options: Vec<_> = options.into_iter().map(|x| x.into()).collect();
+            let entries: Vec<_> = options.into_iter().collect();
+            let options: Vec<_> = entries.iter().map(NetworkingConfigEntry::raw).collect();
             sys::SteamAPI_ISteamNetworkingSockets_ConnectP2P(
                 self.sockets,
                 identity_remote.as_ptr(),
@@ -213,7 +217,8 @@ impl NetworkingSockets {
         local_virtual_port: u32,
         options: impl IntoIterator<Item = NetworkingConfigEntry>,
     ) -> Result<ListenSocket, InvalidHandle> {
-        let options: Vec<_> = options.into_iter().map(|x| x.into()).collect();
+        let entries: Vec<_> = options.into_iter().collect();
+        let options: Vec<_> = entries.iter().map(NetworkingConfigEntry::raw).collect();
         let handle = unsafe {
             sys::SteamAPI_ISteamNetworkingSockets_CreateHostedDedicatedServerListenSocket(
                 self.sockets,

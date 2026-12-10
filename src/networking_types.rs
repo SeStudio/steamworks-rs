@@ -1580,6 +1580,7 @@ pub(crate) enum NetConnectionError {
 #[derive(Clone)]
 pub struct NetworkingConfigEntry {
     inner: sys::SteamNetworkingConfigValue_t,
+    text: Option<CString>,
 }
 
 impl NetworkingConfigEntry {
@@ -1601,7 +1602,10 @@ impl NetworkingConfigEntry {
                 value_type.into(),
                 value,
             );
-            NetworkingConfigEntry { inner: config }
+            NetworkingConfigEntry {
+                inner: config,
+                text: None,
+            }
         }
     }
 
@@ -1615,7 +1619,10 @@ impl NetworkingConfigEntry {
                 value_type.into(),
                 value,
             );
-            NetworkingConfigEntry { inner: config }
+            NetworkingConfigEntry {
+                inner: config,
+                text: None,
+            }
         }
     }
 
@@ -1629,29 +1636,33 @@ impl NetworkingConfigEntry {
                 value_type.into(),
                 value,
             );
-            NetworkingConfigEntry { inner: config }
+            NetworkingConfigEntry {
+                inner: config,
+                text: None,
+            }
         }
     }
 
     pub fn new_string(value_type: NetworkingConfigValue, value: &str) -> Self {
         debug_assert_eq!(value_type.data_type(), NetworkingConfigDataType::String);
 
-        let mut config = Self::new_uninitialized_config_value();
-        unsafe {
-            let c_str = CString::new(value).expect("Rust string could not be converted");
-            sys::SteamAPI_SteamNetworkingConfigValue_t_SetString(
-                &mut config,
-                value_type.into(),
-                c_str.as_ptr(),
-            );
-            NetworkingConfigEntry { inner: config }
+        let text = CString::new(value).expect("Rust string could not be converted");
+        let mut inner = Self::new_uninitialized_config_value();
+        inner.m_eValue = value_type.into();
+        inner.m_eDataType = sys::ESteamNetworkingConfigDataType::k_ESteamNetworkingConfig_String;
+        NetworkingConfigEntry {
+            inner,
+            text: Some(text),
         }
     }
-}
 
-impl From<NetworkingConfigEntry> for sys::SteamNetworkingConfigValue_t {
-    fn from(entry: NetworkingConfigEntry) -> sys::SteamNetworkingConfigValue_t {
-        entry.inner
+    // The returned string pointer is valid only while this entry is alive.
+    pub(crate) fn raw(&self) -> sys::SteamNetworkingConfigValue_t {
+        let mut raw = self.inner;
+        if let Some(text) = &self.text {
+            raw.m_val.m_string = text.as_ptr();
+        }
+        raw
     }
 }
 
