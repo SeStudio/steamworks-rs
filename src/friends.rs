@@ -71,7 +71,7 @@ impl Friends {
     pub fn get_friends(&self, flags: FriendFlags) -> Vec<Friend> {
         unsafe {
             let count = sys::SteamAPI_ISteamFriends_GetFriendCount(self.friends, flags.bits() as _);
-            if count == -1 {
+            if !(0..=10_000).contains(&count) {
                 return Vec::new();
             }
             let mut friends = Vec::with_capacity(count as usize);
@@ -91,7 +91,7 @@ impl Friends {
     pub fn get_coplay_friends(&self) -> Vec<Friend> {
         unsafe {
             let count = sys::SteamAPI_ISteamFriends_GetCoplayFriendCount(self.friends);
-            if count == -1 {
+            if !(0..=10_000).contains(&count) {
                 return Vec::new();
             }
             let mut friends = Vec::with_capacity(count as usize);

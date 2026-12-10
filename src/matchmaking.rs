@@ -281,6 +281,10 @@ impl Matchmaking {
     pub fn lobby_members(&self, lobby: LobbyId) -> Vec<SteamId> {
         unsafe {
             let count = sys::SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(self.mm, lobby.0);
+            // Steam limits lobbies to 250 members.
+            if !(0..=250).contains(&count) {
+                return Vec::new();
+            }
             let mut members = Vec::with_capacity(count as usize);
             for idx in 0..count {
                 members.push(SteamId(

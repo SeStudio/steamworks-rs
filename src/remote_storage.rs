@@ -80,7 +80,7 @@ impl RemoteStorage {
     pub fn files(&self) -> Vec<SteamFileInfo> {
         unsafe {
             let count = sys::SteamAPI_ISteamRemoteStorage_GetFileCount(self.rs);
-            if count == -1 {
+            if count < 0 {
                 return Vec::new();
             }
             let mut files = Vec::with_capacity(count as usize);

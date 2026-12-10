@@ -185,7 +185,7 @@ impl UserStats {
                         Err(SteamError::IOFailure)
                     } else {
                         let len = v.m_cEntryCount;
-                        let mut entries = Vec::with_capacity(len as usize);
+                        let mut entries = Vec::with_capacity(len.max(0) as usize);
                         for idx in 0..len {
                             let mut entry: sys::LeaderboardEntry_t = std::mem::zeroed();
                             let mut details = Vec::with_capacity(max_details_len);

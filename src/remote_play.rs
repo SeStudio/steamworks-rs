@@ -19,7 +19,7 @@ impl RemotePlay {
     pub fn sessions(&self) -> Vec<RemotePlaySession> {
         unsafe {
             let count = sys::SteamAPI_ISteamRemotePlay_GetSessionCount(self.rp);
-            let mut sessions = Vec::with_capacity(count as usize);
+            let mut sessions = Vec::with_capacity(count.max(0) as usize);
 
             for i in 0..count {
                 let id = sys::SteamAPI_ISteamRemotePlay_GetSessionID(self.rp, i as i32);
