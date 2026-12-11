@@ -490,6 +490,11 @@ impl ListenSocket {
         self.receiver.try_recv().ok()
     }
 
+    /// Returns the Steam networking listen socket handle.
+    pub fn raw_handle(&self) -> u32 {
+        self.inner.handle
+    }
+
     /// Sets an integer option for future connections. Pass `None` to inherit the parent value.
     pub fn set_config_int32(
         &self,
